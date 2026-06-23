@@ -44,6 +44,8 @@ export const getAuthorRoute = item => {
 };
 export const getCardRoute = (item, variant) => {
   if (!item) return '/';
+  const id = item.id || item.uuid;
+  const type = String(variant || item.type || '').toLowerCase();
 
   // Si és una pàgina, tractar-ho igual que a UniversalCardInner
   if (item?.type === 'page' && item?.slug) {
@@ -53,8 +55,12 @@ export const getCardRoute = (item, variant) => {
       return `/page/${item.slug}`;
     }
   }
-  if (variant === 'pobles') return `/pobles/${item.id || item.uuid}`;
-  if (variant === 'event' || item?.type === 'agenda') return `/agenda/${item.id || item.uuid}`;
-  if (variant === 'mercat' || variant === 'market') return `/mercat/${item.id || item.uuid}`;
-  return `/post/${item.id || item.uuid}`;
+  if (['pobles', 'town', 'municipi'].includes(type) || item?.type === 'town') return `/pobles/${id}`;
+  if (['event', 'agenda', 'calendar'].includes(type) || item?.type === 'agenda') return '/events';
+  if (['mercat', 'market', 'product', 'market_item'].includes(type) || item?.type === 'market') return `/mercat/${id}`;
+  if (['gent', 'user', 'profile', 'agent', 'person', 'vei'].includes(type) || ['gent', 'user', 'profile', 'agent', 'person', 'vei'].includes(String(item?.type || '').toLowerCase())) return `/gent/${id}`;
+  if (['empresa', 'official', 'entitat', 'entity', 'organization'].includes(type)) return `/empresa/${id}`;
+  if (['ajuntament', 'cityhall', 'townhall'].includes(type)) return `/ajuntament/${id}`;
+  if (['grup', 'group'].includes(type)) return `/grup/${id}`;
+  return `/post/${id}`;
 };

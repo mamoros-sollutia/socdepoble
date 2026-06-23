@@ -6,15 +6,23 @@ import ActionBar from '../ActionBar';
 import styles from './UniversalCard.module.css';
 import { SDP } from '../../../lib/eventBus';
 import { useLayout } from '../../../contexts/LayoutContext';
+import { useNavigate } from 'react-router-dom';
+import { getCardRoute } from '../../../services/routeService';
 
-const resolveCardUrl = ({ type, id, slug }) => {
-  if (!id && !slug) return '/';
-  if (type === 'mercat' || type === 'product' || type === 'market_item') return `/mercat/${id}`;
-  if (type === 'page') return `/page/${slug || id}`;
-  return `/mur/${id || ''}`;
+const resolveCardUrl = ({ item, type, id, slug, variant }) => {
+  const resolvedItem = item || {};
+  return getCardRoute(
+    {
+      ...resolvedItem,
+      id: id || resolvedItem.id || resolvedItem.uuid,
+      slug: slug || resolvedItem.slug
+    },
+    variant || type || resolvedItem.type
+  );
 };
 
 const UniversalCard = ({
+  item,
   // Primitive Props for React.memo efficiency
   id,
   type = 'post',
@@ -25,9 +33,14 @@ const UniversalCard = ({
   image,
   videoUrl,
   authorName,
+  avatarName,
   authorAvatar,
+  avatarSrc,
   townName,
+  displayAuthor,
+  displayTown,
   slug,
+  onClick,
   
   // Presentation Props
   variant   = 'post',
@@ -38,43 +51,79 @@ const UniversalCard = ({
   seniorMode = false,
   footer
 }) => {
-  const cardUrl = onNavigate ? undefined : resolveCardUrl({ type, id, slug });
-  const hasMedia = Boolean(image || videoUrl);
+  const navigate = useNavigate();
+  const resolvedItem = item || {};
+  const resolvedId = id || resolvedItem.id || resolvedItem.uuid;
+  const resolvedType = type || resolvedItem.type || 'post';
+  const resolvedTitle = title || resolvedItem.title || resolvedItem.name || 'Sóc de Poble';
+  const resolvedSubtitle = subtitle || resolvedItem.subtitle || resolvedItem.post_subtitle || '';
+  const resolvedExcerpt = excerpt || resolvedItem.excerpt || resolvedItem.content || resolvedItem.description || '';
+  const resolvedPrice = price ?? resolvedItem.price;
+  const resolvedImage = image || (Array.isArray(resolvedItem.image_url) ? resolvedItem.image_url[0] : resolvedItem.image_url) || resolvedItem.image || null;
+  const resolvedVideoUrl = videoUrl || resolvedItem.video_url || resolvedItem.videoUrl;
+  const resolvedAuthorName = authorName || avatarName || displayAuthor || resolvedItem.author_name || resolvedItem.author || resolvedItem.seller || 'Sóc de Poble';
+  const resolvedAuthorAvatar = authorAvatar || avatarSrc || resolvedItem.author_avatar || resolvedItem.avatar_url;
+  const resolvedTownName = townName || displayTown || resolvedItem.town_name || resolvedItem.towns?.name || resolvedItem.location?.town || '';
+  const resolvedSlug = slug || resolvedItem.slug || resolvedId;
+  const cardUrl = resolveCardUrl({ item: resolvedItem, type: resolvedItem.type || resolvedType, id: resolvedId, slug: resolvedSlug, variant: resolvedItem.type || variant || resolvedType });
+  const hasMedia = Boolean(resolvedImage || resolvedVideoUrl);
   const { hideActionBar } = useLayout();
+  const clickHandler = typeof onNavigate === 'function' ? onNavigate : (typeof onClick === 'function' ? onClick : null);
+  const clickableUrl = !clickHandler && cardUrl && cardUrl !== '/' ? cardUrl : null;
+  const handleCardClick = (e) => {
+    if (e && e.target !== e.currentTarget) return;
+    if (clickHandler) {
+      clickHandler(resolvedItem);
+      return;
+    }
+    if (clickableUrl) navigate(clickableUrl);
+  };
+  const handleCardKeyDown = (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      handleCardClick(e);
+    }
+  };
 
-  const isMarket = variant === 'mercat' || type === 'market_item' || type === 'product';
+  const isMarket = variant === 'mercat' || resolvedType === 'market_item' || resolvedType === 'product';
   const primaryLabel = isMarket ? 'AFEGIR' : 'CONNECTAR';
   const primaryEvent = isMarket ? 'ADD_CART' : 'CONNECT';
 
   return (
     <article
       className={`${styles.universalCard} ${className}`.trim()}
+      onClick={clickHandler || clickableUrl ? handleCardClick : undefined}
+      onKeyDown={clickHandler || clickableUrl ? handleCardKeyDown : undefined}
+      role={clickHandler || clickableUrl ? 'link' : undefined}
+      tabIndex={clickHandler || clickableUrl ? 0 : undefined}
+      style={clickHandler || clickableUrl ? { cursor: 'pointer' } : undefined}
       data-variant={variant}
       data-viewmode={viewMode}
       data-senior={seniorMode ? 'true' : undefined}
-      data-post-id={id}
-      aria-label={title}
+      data-post-id={resolvedId}
+      aria-label={resolvedTitle}
     >
       <UniversalCardHeader
-        displayAuthor={authorName}
-        avatarSrc={authorAvatar}
-        displayTown={townName}
+        displayAuthor={resolvedAuthorName}
+        avatarSrc={resolvedAuthorAvatar}
+        displayTown={resolvedTownName}
       />
 
       {hasMedia ? (
         <UniversalCardMedia
-          displayImage={image}
-          displayTitle={title}
-          videoUrl={videoUrl}
+          displayImage={resolvedImage}
+          displayTitle={resolvedTitle}
+          videoUrl={resolvedVideoUrl}
           className={styles.cardMedia}
         />
       ) : null}
 
       <UniversalCardBody
-        displayTitle={title}
-        displayExcerpt={excerpt}
-        subtitle={subtitle}
-        price={price}
+        item={resolvedItem}
+        displayTitle={resolvedTitle}
+        displayExcerpt={resolvedExcerpt}
+        subtitle={resolvedSubtitle}
+        price={resolvedPrice}
         cardUrl={cardUrl}
       >
         {children}
@@ -85,9 +134,9 @@ const UniversalCard = ({
         !hideActionBar && (
           <div className={styles.cardActionBar}>
             <ActionBar
-              entityId={id}
-              entityType={type}
-              entityTitle={title}
+              entityId={resolvedId}
+              entityType={resolvedType}
+              entityTitle={resolvedTitle}
               primaryLabel={primaryLabel}
               primaryEvent={primaryEvent}
             />

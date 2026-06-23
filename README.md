@@ -117,6 +117,9 @@ cp .env.example .env
 npm run dev
 ```
 
+> L'entrada real del xat és `http://localhost:3333/chats` (o `/chats` dins del domini que uses).  
+> Si vols obrir-ho amb un domini local tipus `socdepoble.local`, apunta eixe nom a `127.0.0.1` al teu fitxer `hosts`.
+
 ### Build per a Producció
 
 ```bash

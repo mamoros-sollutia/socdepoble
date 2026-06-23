@@ -17,7 +17,7 @@ export default function MercatPage() {
     <UniversalPageLayout
       title="EL MERCAT"
       subtitle="Publicacions amb preu o intercanvi"
-      coverImage="/assets/media/backgrounds/landscape_placeholder.jpg"
+      coverImage="/assets/uploads/poble/la-torre-de-les-macanes/toponim-la-torre-de-les-macanes-2048px.jpg"
     >
       <div className="flex flex-col gap-4">
         {productes.length === 0 && <p className="text-center opacity-50 p-4">El mercat està buit hui.</p>}

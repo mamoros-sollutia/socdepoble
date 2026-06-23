@@ -2466,34 +2466,6 @@ export const supabaseService = {
                 return { data: normalized, count: normalized.length };
             }
 
-            // INYECCIÓN PREMIUM: Auxili Music Expansion (Only in Playground or Dev)
-            const isDev = import.meta.env.MODE === 'development';
-            if (page === 0 && (isPlayground || isDev) && normalizedData.length < 3) {
-                const auxiliPost = {
-                    id: 'didactic-auxili-2026',
-                    uuid: 'didactic-auxili-2026',
-                    type: 'didactic_presentation',
-                    author: 'Auxili (Official)',
-                    author_role: 'official',
-                    author_avatar: 'https://images.unsplash.com/photo-1493225255756-d9584f8606e9?q=80&w=200&auto=format&fit=crop', // Reggae vibes
-                    content: '# Auxili: Reggae des de l\'Ontinyent\n\nAmb més de 10 anys damunt dels escenaris, **Auxili** s\'ha convertit en el crit musical de tota una generació. Des de la Vall d\'Albaida, han fusionat el reggae amb les arrels valencianes.\n\n## "La música és la nostra eina de transformació."\n\nEste 2026 tornem amb noves energies per a fer vibrar cada racó dels nostres pobles. Gràcies per formar part d\'aquesta família!',
-                    image_url: [
-                        'https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?q=80&w=1000&auto=format&fit=crop', // Festival crowd
-                        'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?q=80&w=1000&auto=format&fit=crop', // Band on stage
-                        'https://images.unsplash.com/photo-1459749411177-042180ce673c?q=80&w=1000&auto=format&fit=crop'  // Musical instruments
-                    ],
-                    video_url: 'https://www.youtube.com/watch?v=Fadaa7Kyxm0', // Pàgines Blanques
-                    created_at: new Date().toISOString(),
-                    metadata: {
-                        didactic_text: 'Auxili és un grup de música nascut a Ontinyent l\'any 2005. El seu estil musical és el reggae, amb tocs de ska, raggamuffin i música de banda. Les seues lletres parlen de lluita, amor i territori, amb un fort compromís social i cultural.'
-                    },
-                    towns: { name: 'Ontinyent (La Vall d\'Albaida)' },
-                    connections_count: 850,
-                    comments_count: 42
-                };
-                normalizedData = [auxiliPost, ...normalizedData];
-            }
-
             return { data: normalizedData, count: (count || 0) + 1 };
         } catch (err) {
             logger.error('[SupabaseService] Error in getPosts:', err);
@@ -2663,7 +2635,8 @@ export const supabaseService = {
             if (columnCache.market_is_playground !== false) selectStr += ', is_playground';
             if (columnCache.market_is_pinned !== false) selectStr += ', is_pinned';
             if (columnCache.market_pinned_position !== false) selectStr += ', pinned_position';
-            if (columnCache.market_is_iaia_inspired !== false) selectStr += ', is_iaia_inspired';
+            // La BD actual del mercat no garanteix `is_iaia_inspired`.
+            // Evitem seleccionar-la per no trencar tota la càrrega si la columna no existeix.
 
             let query = supabase.from('market_items').select(selectStr, { count: 'exact' });
 
@@ -2715,6 +2688,7 @@ export const supabaseService = {
                     if (error.message?.includes('pinned_position')) setColumnCache('market_pinned_position', false);
                     if (error.message?.includes('is_pinned')) setColumnCache('market_is_pinned', false);
                     if (error.message?.includes('is_playground')) setColumnCache('market_is_playground', false);
+                    if (error.message?.includes('is_iaia_inspired')) setColumnCache('market_is_iaia_inspired', false);
                     if (error.message?.includes('fk_market_town_uuid')) setColumnCache('market_fk_town_uuid', false);
 
                     // Esperar para no bloquear el stack (backoff)
@@ -4254,15 +4228,27 @@ export const supabaseService = {
      */
     async getPostById(postId) {
         try {
-            const { data, error } = await supabase
-                .from('posts_universal_view')
-                .select('*, profiles(*), towns(*)')
+            // 1) Consulta base sense joins: és la més robusta i evita que una
+            // relació trencada (profiles/towns) deixe la fitxa buida.
+            let response = await supabase
+                .from('posts')
+                .select('*')
                 .eq('id', postId)
                 .limit(1)
                 .maybeSingle();
 
-            if (error) throw error;
-            return data;
+            if (!response.data && !response.error) {
+                // 2) Fallback a la vista universal si la taula base no torna res
+                response = await supabase
+                    .from('posts_universal_view')
+                    .select('*')
+                    .eq('id', postId)
+                    .limit(1)
+                    .maybeSingle();
+            }
+
+            if (response.error) throw response.error;
+            return response.data ? normalizeContentItem(response.data, 'post') : null;
         } catch (err) {
             logger.error(`[SupabaseService] Error fetching post ${postId}:`, err);
             return null;

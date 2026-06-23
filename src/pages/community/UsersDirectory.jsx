@@ -86,7 +86,7 @@ const UsersDirectory = () => {
                 ) : (
                   <UniversalGridRow viewMode={viewMode} columnCount={columnCount}>
                       {filteredItems.map(item => (
-                        <UniversalCard key={item.id} item={item} title={item.full_name || item.name || 'Anònim'} subtitle={`${item.ofici || item.role || item.type || 'Veí'} • ${item.town_name || item.primary_town || 'Senzillament rural'}`} avatarSrc={item.avatar_url} avatarName={item.full_name || item.name} avatarRole={item.role || 'user'} excerpt={item.bio || item.description || 'Viu la vida al poble.'} viewMode={viewMode} variant="post" onClick={() => navigate(`/gent/${item.id}`)} />
+                        <UniversalCard key={item.id} item={item} title={item.full_name || item.name || 'Anònim'} subtitle={`${item.ofici || item.role || item.type || 'Veí'} • ${item.town_name || item.primary_town || 'Senzillament rural'}`} avatarSrc={item.avatar_url} avatarName={item.full_name || item.name} avatarRole={item.role || 'user'} excerpt={item.bio || item.description || 'Viu la vida al poble.'} viewMode={viewMode} variant="gent" onClick={() => navigate(`/gent/${item.id}`, { state: { preloadedItem: item } })} />
                       ))}
                   </UniversalGridRow>
                 )}

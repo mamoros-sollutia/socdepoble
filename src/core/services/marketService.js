@@ -14,6 +14,17 @@ export const marketService = {
     },
 
     async getMarketItems(categoryFilter = 'tot', townId = null, page = 0, pageSize = 12, isPlayground = false, _isRetry = false) {
+        if (categoryFilter && typeof categoryFilter === 'object' && !Array.isArray(categoryFilter)) {
+            const options = categoryFilter;
+            return marketService.getMarketItems(
+                options.categorySlug ?? options.categoryFilter ?? 'tot',
+                options.townId ?? null,
+                options.page ?? 0,
+                options.limit ?? options.pageSize ?? 12,
+                options.isPlayground ?? false,
+                options._isRetry ?? false
+            );
+        }
         try {
             await _ensureColumnCache();
 
@@ -26,7 +37,9 @@ export const marketService = {
             if (columnCache.market_is_playground !== false) selectStr += ', is_playground';
             if (columnCache.market_is_pinned !== false) selectStr += ', is_pinned';
             if (columnCache.market_pinned_position !== false) selectStr += ', pinned_position';
-            if (columnCache.market_is_iaia_inspired !== false) selectStr += ', is_iaia_inspired';
+            // Nota: en la BD actual del mercat no hi ha una columna estable `is_iaia_inspired`.
+            // Si la seleccionem i no existeix, PostgREST trenca la query sencera i el mercat queda buit.
+            // Per tant, no la demanem ací; la filtració d'IA es fa amb la resta de camps disponibles.
 
             let query = supabase.from('market_items').select(selectStr, { count: 'exact' });
 
@@ -71,6 +84,7 @@ export const marketService = {
                     if (error.message?.includes('pinned_position')) { setColumnCache('market_pinned_position', false); changed = true; }
                     if (error.message?.includes('is_pinned')) { setColumnCache('market_is_pinned', false); changed = true; }
                     if (error.message?.includes('is_playground')) { setColumnCache('market_is_playground', false); changed = true; }
+                    if (error.message?.includes('is_iaia_inspired')) { setColumnCache('market_is_iaia_inspired', false); changed = true; }
                     if (error.message?.includes('fk_market_town_uuid')) { setColumnCache('market_fk_town_uuid', false); changed = true; }
 
                     if (!changed) {
@@ -115,6 +129,36 @@ export const marketService = {
             .eq('item_uuid', itemId);
         if (error) throw error;
         return (data || []).map(fav => fav.user_id);
+    },
+
+    async getMarketItemById(itemId) {
+        try {
+            // Consulta robusta sense joins: així no depenem de relacions
+            // que puguen faltar o estar rotas en local.
+            const selectStr = 'uuid, id, title, description, price, category_slug, created_at, author_user_id, author_entity_id, author_name, seller, avatar_url, image_url, image, is_pinned, pinned_position, tags, town_uuid, town_name, status, stock_status, stock_quantity, slug';
+
+            let response = await supabase
+                .from('market_items')
+                .select(selectStr)
+                .eq('uuid', itemId)
+                .limit(1)
+                .maybeSingle();
+
+            if (!response.data && !response.error) {
+                response = await supabase
+                    .from('market_items')
+                    .select(selectStr)
+                    .eq('id', itemId)
+                    .limit(1)
+                    .maybeSingle();
+            }
+
+            if (response.error) throw response.error;
+            return response.data ? normalizeContentItem(response.data, 'market') : null;
+        } catch (error) {
+            logger.error('[marketService] Error fetching market item by id:', error);
+            return null;
+        }
     },
 
     async createMarketItem(itemData, isPlayground = false) {

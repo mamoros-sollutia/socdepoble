@@ -1,10 +1,11 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import { Link } from 'react-router-dom';
-import { sanitizeHtml } from '../../../utils/sanitizeHTML';
+import { sanitizeHtml } from '../../../utils/sanitizeHtml';
 import styles from './UniversalCard.module.css';
 
 const UniversalCardBody = React.memo(({
+  item,
   displayTitle,
   displayExcerpt,
   subtitle,
@@ -42,6 +43,7 @@ const UniversalCardBody = React.memo(({
       {cardUrl && cardUrl !== '/' ? (
         <Link
           to={cardUrl}
+          state={item ? { preloadedItem: item } : undefined}
           className={`${styles.cardLink} font-bold text-sm mt-auto underline decoration-2 underline-offset-2 hover:text-[#0984E3] transition-colors`}
           aria-label={`Llegir més sobre ${displayTitle}`}
         >
@@ -55,6 +57,7 @@ const UniversalCardBody = React.memo(({
 UniversalCardBody.displayName = 'UniversalCardBody';
 
 UniversalCardBody.propTypes = {
+  item: PropTypes.object,
   displayTitle: PropTypes.string,
   displayExcerpt: PropTypes.string,
   subtitle: PropTypes.string,

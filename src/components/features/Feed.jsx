@@ -58,7 +58,7 @@ const Feed = ({ townId = null, townName = null, customPosts = null, contentMode 
     const { selectedTown, enabledAgentIds } = useNavigation();
     const { t } = useTranslation();
     const navigate = useNavigate();
-    const { user, isPlayground, loading: authLoading, isSuperAdmin } = useAuth();
+    const { user, isPlayground, isSuperAdmin } = useAuth();
     
     const activeTown = townId || selectedTown;
 
@@ -97,7 +97,7 @@ const Feed = ({ townId = null, townName = null, customPosts = null, contentMode 
     } = useFeedData({ activeTown, townName, customPosts, isPlayground, user, iaiaLevel, selectedRole: 'tot' });
 
     useEffect(() => {
-        if (authLoading || customPosts) return;
+        if (customPosts) return;
         const controller = new AbortController();
         
         fetchPosts(false, controller.signal);
@@ -105,7 +105,7 @@ const Feed = ({ townId = null, townName = null, customPosts = null, contentMode 
         return () => {
              controller.abort();
         };
-    }, [fetchPosts, authLoading, customPosts]);
+    }, [fetchPosts, customPosts]);
 
     useIAIAAutonomousInteractions({ isPlayground, isSuperAdmin, setPosts });
 
@@ -123,8 +123,17 @@ const Feed = ({ townId = null, townName = null, customPosts = null, contentMode 
 
     const [, startTransition] = useTransition();
     const activePosts = React.useMemo(() => {
+        if (
+            !selectedTag &&
+            !contextualSearchTerm &&
+            !isIAIAFiltering &&
+            filteredPosts.length === 0 &&
+            posts.length > 0
+        ) {
+            return posts;
+        }
         return filteredPosts;
-    }, [filteredPosts]);
+    }, [filteredPosts, posts, selectedTag, contextualSearchTerm, isIAIAFiltering]);
 
     const rowCount = Math.ceil(activePosts.length / columnCount);
 
@@ -288,7 +297,13 @@ const Feed = ({ townId = null, townName = null, customPosts = null, contentMode 
     }
 
     return (
-        <RootPageContainer className="bg-white">
+        <RootPageContainer
+            className="bg-[#111111] text-white"
+            style={{
+                '--card-bg': '#1a1a1a',
+                '--sp-text': 'var(--sp-text-inverse, #ffffff)'
+            }}
+        >
             <div className="sr-only" aria-atomic="true">
                 {loading && posts.length === 0 && 'Carregant publicacions...'}
                 {loadingMore && 'Carregant més publicacions...'}

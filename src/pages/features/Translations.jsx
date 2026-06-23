@@ -1,34 +1,18 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Globe, Languages, Info } from 'lucide-react';
-import SystemPageLayout from '../../components/layout/SystemPageLayout';
+import { Globe, Languages, Info } from 'lucide-react';
+import UniversalPageLayout from '../../components/layout/UniversalPageLayout';
 import LanguageSelector from '../../components/ui/LanguageSelector';
-import { useDesign } from '../../app/context/DesignContext';
 
 const Translations = () => {
-  const navigate = useNavigate();
-  const { hapticService } = useDesign();
-
-  const handleBack = () => {
-    if (hapticService) hapticService.trigger();
-    navigate(-1);
-  };
-
-  const header = (
-    <div className="relative z-10 bg-sdp-theme-accent-primary w-full h-[56px] min-h-[56px] max-h-[56px] flex items-center px-3 shadow-md">
-      <button 
-        onClick={handleBack} 
-        aria-label="Torna enrere" 
-        className="shrink-0 mr-3 text-white/90 hover:text-white transition-colors flex items-center justify-center p-1 rounded-full hover:bg-white/20 active:scale-95"
-      >
-        <ArrowLeft size={20} strokeWidth={2.5} />
-      </button>
-      <h1 className="text-white font-bold text-lg tracking-wide m-0">Idioma i Traduccions</h1>
-    </div>
-  );
-
   return (
-    <SystemPageLayout header={header}>
+    <UniversalPageLayout
+      title="Idioma i Traduccions"
+      subtitle="Configura l'idioma de l'aplicació i la traducció de continguts."
+      authorName="Sóc de Poble"
+      authorLocation="Poble Digital"
+      coverImage="/assets/brand/antigravity-badge.png"
+      type="page"
+    >
       <section className="grid gap-6 max-w-3xl mx-auto p-4 sm:p-0">
         
         {/* INTERFACE LANGUAGE SECTION */}
@@ -67,7 +51,7 @@ const Translations = () => {
         </article>
 
       </section>
-    </SystemPageLayout>
+    </UniversalPageLayout>
   );
 };
 

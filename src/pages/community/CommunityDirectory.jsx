@@ -89,7 +89,7 @@ const CommunityDirectory = () => {
                 ) : (
                   <UniversalGridRow viewMode={viewMode} columnCount={columnCount}>
                       {filteredItems.map(item => (
-                        <UniversalCard key={item.id} item={item} title={item.full_name || item.name} subtitle={`${item.role || item.type} • ${item.town_name || item.primary_town}`} avatarSrc={item.avatar_url} avatarName={item.full_name || item.name} avatarRole={activeTab === 'gent' ? item.role || 'user' : item.type} excerpt={item.bio || item.description || 'Sense descripció'} viewMode={viewMode} variant={activeTab === 'gent' ? 'post' : 'official'} onClick={() => navigate(activeTab === 'gent' ? `/gent/${item.id}` : `/empresa/${item.id}`)} />
+                        <UniversalCard key={item.id} item={item} title={item.full_name || item.name} subtitle={`${item.role || item.type} • ${item.town_name || item.primary_town}`} avatarSrc={item.avatar_url} avatarName={item.full_name || item.name} avatarRole={activeTab === 'gent' ? item.role || 'user' : item.type} excerpt={item.bio || item.description || 'Sense descripció'} viewMode={viewMode} variant={activeTab === 'gent' ? 'gent' : 'official'} onClick={() => navigate(activeTab === 'gent' ? `/gent/${item.id}` : `/empresa/${item.id}`, { state: { preloadedItem: item } })} />
                       ))}
                   </UniversalGridRow>
                 )}

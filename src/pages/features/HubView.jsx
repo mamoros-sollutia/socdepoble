@@ -1,9 +1,27 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../app/context/AuthContext';
 import { useModalDispatch } from '../../app/context/ModalContext';
-import PageHeader from '../../components/layout/PageHeader';
 import { UniversalButton as Button } from '../../components/ui/Button/UniversalButton';
-import { Newspaper, Store, Calendar, MapPin, Bot, StickyNote, Shield, Cpu, LogOut } from 'lucide-react';
+import { ArrowLeft, Newspaper, Store, Calendar, MapPin, Bot, StickyNote, Shield, Cpu, LogOut } from 'lucide-react';
+
+const PageHeader = ({ title, subtitle, onBack }) => (
+  <div role="region" aria-label="Capçalera de Secció" className="sticky top-0 z-20 w-full bg-white/95 backdrop-blur border-b border-gray-100 shadow-sm">
+    <div className="w-full max-w-2xl mx-auto flex items-center gap-3 px-4 py-4">
+      <button
+        type="button"
+        onClick={onBack}
+        className="w-11 h-11 flex items-center justify-center rounded-full border border-gray-200 hover:bg-gray-50 active:scale-95 transition-colors"
+        aria-label="Tornar arrere"
+      >
+        <ArrowLeft size={20} />
+      </button>
+      <div className="min-w-0">
+        <h1 className="text-2xl font-black tracking-tight m-0 leading-tight">{title}</h1>
+        <p className="text-sm text-gray-500 m-0">{subtitle}</p>
+      </div>
+    </div>
+  </div>
+);
 
 const HubView = () => {
   const { openPostModal, setIsEventModalOpen, setIsMarketModalOpen } = useModalDispatch();

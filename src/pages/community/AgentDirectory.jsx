@@ -34,7 +34,7 @@ const AgentDirectory = () => {
                 ) : (
                   <UniversalGridRow viewMode={viewMode} columnCount={columnCount}>
                       {agents.map((agent, index) => (
-                        <UniversalCard key={agent.id} item={agent} title={agent.name} subtitle={agent.tag || agent.role || 'Agent IA'} avatarSrc={agent.avatar_url} avatarName={agent.name} avatarRole="agent" excerpt={agent.short_bio || agent.systemPrompt && agent.systemPrompt.slice(0, 110) + '...'} viewMode={viewMode} variant="post" onClick={() => navigate(`/gent/${agent.id}`)} />
+                        <UniversalCard key={agent.id} item={agent} title={agent.name} subtitle={agent.tag || agent.role || 'Agent IA'} avatarSrc={agent.avatar_url} avatarName={agent.name} avatarRole="agent" excerpt={agent.short_bio || agent.systemPrompt && agent.systemPrompt.slice(0, 110) + '...'} viewMode={viewMode} variant="gent" onClick={() => navigate(`/gent/${agent.id}`, { state: { preloadedItem: agent } })} />
                       ))}
                   </UniversalGridRow>
                 )}

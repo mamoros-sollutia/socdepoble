@@ -8,6 +8,7 @@ import { IAIES_MUNDIALS_ARRAY } from '../../app/config/iaiesMundialsMap';
 import { getLogoUrl } from '../../data/mockIaiesPages';
 import ErrorBoundary from './ErrorBoundary';
 import { LayoutGrid, List, Square } from 'lucide-react';
+import { getCardRoute } from '../../services/routeService';
 
 const TABS_SPLIT = '[TABS_START]';
 
@@ -94,23 +95,23 @@ const ContentWithShortcodes = ({ content, hideTabs = false }) => {
       if (item) {
         element = <UniversalCard
             item={{...item, title: item.name, subtitle: item.type, excerpt: item.shortDescription, author_name: item.name, author_avatar: item.logo_url || item.avatar_url || getLogoUrl(item.id), image: getLogoUrl(item.id), type: 'agent'}}
-            title={item.name} subtitle={item.type} avatarSrc={item.logo_url || item.avatar_url || getLogoUrl(item.id)} avatarName={item.name} excerpt={item.shortDescription} image={getLogoUrl(item.id)} viewMode={viewMode === 'single' ? 'grid' : viewMode} variant="post" color={item.color} className="w-full h-full transition-none" onNavigate={() => navigate(`/post/ia-${item.id}`)}
+            title={item.name} subtitle={item.type} avatarSrc={item.logo_url || item.avatar_url || getLogoUrl(item.id)} avatarName={item.name} excerpt={item.shortDescription} image={getLogoUrl(item.id)} viewMode={viewMode === 'single' ? 'grid' : viewMode} variant="post" color={item.color} className="w-full h-full transition-none" onNavigate={() => navigate(`/gent/${item.id}`, { state: { preloadedItem: item } })}
           />;
       }
     } else if (cardType === 'post' || cardType === 'page') {
       item = feedMap.get(cardId);
       if (item) {
-        element = <UniversalCard item={item} title={item.title} subtitle={item.post_subtitle || item.author} avatarSrc={item.author_avatar} avatarName={item.author} excerpt={item.content || item.excerpt} image={item.image_url?.[0]} viewMode={viewMode === 'single' ? 'grid' : viewMode} variant="post" className="w-full h-full transition-none" onNavigate={() => navigate(`/${item.type === 'page' ? 'post' : 'post'}/${item.slug || item.id}`)} />;
+        element = <UniversalCard item={item} title={item.title} subtitle={item.post_subtitle || item.author} avatarSrc={item.author_avatar} avatarName={item.author} excerpt={item.content || item.excerpt} image={item.image_url?.[0]} viewMode={viewMode === 'single' ? 'grid' : viewMode} variant="post" className="w-full h-full transition-none" onNavigate={() => navigate(getCardRoute(item, item.type === 'page' ? 'page' : 'post'), { state: { preloadedItem: item } })} />;
       }
     } else if (cardType === 'town') {
       item = townsMap.get(cardId) || townsMap.get(cardId.toLowerCase());
       if (item) {
-        element = <UniversalCard item={item} title={item.name} subtitle={item.comarca} avatarSrc={item.avatar_url || item.escudo_url} avatarName={item.name} excerpt={item.description} image={item.image_url || item.escudo_url} viewMode={viewMode === 'single' ? 'grid' : viewMode} variant="town" className="w-full h-full transition-none" onNavigate={() => navigate(`/pobles/${item.id}`)} />;
+        element = <UniversalCard item={item} title={item.name} subtitle={item.comarca} avatarSrc={item.avatar_url || item.escudo_url} avatarName={item.name} excerpt={item.description} image={item.image_url || item.escudo_url} viewMode={viewMode === 'single' ? 'grid' : viewMode} variant="town" className="w-full h-full transition-none" onNavigate={() => navigate(getCardRoute(item, 'pobles'), { state: { preloadedItem: item } })} />;
       }
     } else if (cardType === 'market') {
       item = marketMap.get(String(cardId));
       if (item) {
-        element = <UniversalCard item={item} title={item.name} subtitle={item.seller} avatarSrc={item.seller_avatar} avatarName={item.seller} excerpt={item.description} image={item.images?.[0]} viewMode={viewMode === 'single' ? 'grid' : viewMode} variant="market" className="w-full h-full transition-none" onNavigate={() => navigate(`/mercat/${item.id}`)} />;
+        element = <UniversalCard item={item} title={item.name} subtitle={item.seller} avatarSrc={item.seller_avatar} avatarName={item.seller} excerpt={item.description} image={item.images?.[0]} viewMode={viewMode === 'single' ? 'grid' : viewMode} variant="mercat" className="w-full h-full transition-none" onNavigate={() => navigate(getCardRoute(item, 'mercat'), { state: { preloadedItem: item } })} />;
       }
     }
 

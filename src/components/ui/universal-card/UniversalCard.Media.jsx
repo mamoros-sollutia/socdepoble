@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 import styles from './UniversalCard.module.css';
 
@@ -10,6 +10,7 @@ const UniversalCardMedia = React.memo(({
   aspectMode = 'square',
   className
 }) => {
+  const [imageError, setImageError] = useState(false);
 
   const mediaClass = `${styles.cardMedia} ${className || ''}`.trim();
 
@@ -33,7 +34,7 @@ const UniversalCardMedia = React.memo(({
     );
   }
 
-  if (displayImage) {
+  if (displayImage && !imageError) {
     return (
       <img
         src={displayImage}
@@ -41,6 +42,7 @@ const UniversalCardMedia = React.memo(({
         loading="lazy"
         decoding="async"
         className={mediaClass}
+        onError={() => setImageError(true)}
       />
     );
   }

@@ -59,6 +59,7 @@
   --sp-text-main: #1A1A1A;
   --sp-text-muted: #666660;
   --sp-text-inverse: #FFFFFF;
+  --sp-text: var(--sp-text-main);
 
   /* Bordes i Línies Dures */
   --sp-border-master: rgba(0, 0, 0, 0.08);
@@ -132,6 +133,7 @@
     --sp-bg-input: #242424;
     --sp-text-main: #F5F5F0;
     --sp-text-muted: #A3A39A;
+    --sp-text: var(--sp-text-main);
     --sp-border-master: rgba(255, 255, 255, 0.08);
     --sp-border-strong: rgba(255, 255, 255, 0.15);
   }

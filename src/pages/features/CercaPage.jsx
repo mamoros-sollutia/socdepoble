@@ -215,7 +215,7 @@ export default function CercaPage() {
                       case 'gent':
                         sectionResults = results.gent;
                         RenderItem = ({ item }) => (
-                          <div className='bg-white rounded-[24px] p-3 flex items-center gap-4 active:scale-[0.98] transition-transform select-none cursor-pointer shadow-sm hover:shadow-md border border-gray-200' onClick={() => navigate(`/gent/${item.id}`)}>
+                          <div className='bg-white rounded-[24px] p-3 flex items-center gap-4 active:scale-[0.98] transition-transform select-none cursor-pointer shadow-sm hover:shadow-md border border-gray-200' onClick={() => navigate(`/gent/${item.id}`, { state: { preloadedItem: item } })}>
                               <Avatar src={item.avatar_url} role="user" name={item.full_name} size={48} />
                               <div className="flex flex-col flex-1 min-w-0">
                                   <span className="text-[17px] font-bold text-gray-900 truncate"><HighlightText text={item.full_name} highlight={query} /></span>
@@ -227,7 +227,7 @@ export default function CercaPage() {
                       case 'pobles':
                         sectionResults = results.pobles;
                         RenderItem = ({ item }) => (
-                          <div className='bg-white rounded-[24px] p-3 flex items-center gap-4 active:scale-[0.98] transition-transform select-none cursor-pointer shadow-sm hover:shadow-md border border-gray-200' onClick={() => navigate(`/pobles/${item.id}`)}>
+                          <div className='bg-white rounded-[24px] p-3 flex items-center gap-4 active:scale-[0.98] transition-transform select-none cursor-pointer shadow-sm hover:shadow-md border border-gray-200' onClick={() => navigate(`/pobles/${item.id}`, { state: { preloadedItem: item } })}>
                               <Avatar src={item.image_url} role="oficial" name={item.name} size={48} />
                               <div className="flex flex-col flex-1 min-w-0">
                                   <span className="text-[17px] font-bold text-gray-900 truncate"><HighlightText text={item.name} highlight={query} /></span>
@@ -253,7 +253,7 @@ export default function CercaPage() {
                       case 'entitats':
                         sectionResults = results.entitats;
                         RenderItem = ({ item }) => (
-                          <div className='bg-white rounded-[24px] p-3 flex items-center gap-4 active:scale-[0.98] transition-transform select-none cursor-pointer shadow-sm hover:shadow-md border border-gray-200' onClick={() => navigate(`/empresa/${item.id}`)}>
+                          <div className='bg-white rounded-[24px] p-3 flex items-center gap-4 active:scale-[0.98] transition-transform select-none cursor-pointer shadow-sm hover:shadow-md border border-gray-200' onClick={() => navigate(`/empresa/${item.id}`, { state: { preloadedItem: item } })}>
                               <Avatar src={item.avatar_url} role={item.type} name={item.name} size={48} />
                               <div className="flex flex-col flex-1 min-w-0">
                                   <span className="text-[17px] font-bold text-gray-900 truncate"><HighlightText text={item.name} highlight={query} /></span>

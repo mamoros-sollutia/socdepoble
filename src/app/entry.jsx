@@ -59,7 +59,21 @@ import { runArchitectureGuard } from '../core/CoreArchitectureGuard';
 initGlobalErrorInterceptor();
 runArchitectureGuard();
 const CURRENT_MASTER_VERSION = APP_VERSION;
+async function cleanupDevServiceWorkers() {
+  if (!import.meta.env.DEV || !('serviceWorker' in navigator)) return;
+  try {
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(registrations.map(reg => reg.unregister().catch(() => null)));
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(key => caches.delete(key).catch(() => null)));
+    }
+  } catch (err) {
+    console.warn('[DEV] No s\'ha pogut netejar el Service Worker:', err);
+  }
+}
 async function bootSequence() {
+  await cleanupDevServiceWorkers();
   if (sessionStorage.getItem('sw_updating')) {
     sessionStorage.removeItem('sw_updating');
   }
@@ -91,7 +105,10 @@ async function bootSequence() {
 
   const ComposedProviders = providers.reduceRight(
     (acc, [Provider, props]) => <Provider {...props}>{acc}</Provider>,
-    <><PwaUpdater /><App /></>
+    <>
+      {import.meta.env.PROD ? <PwaUpdater /> : null}
+      <App />
+    </>
   );
 
   window.__SDP_ROOT__.render(ComposedProviders);

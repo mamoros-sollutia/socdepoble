@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { ArrowLeft, BookOpen, Bookmark, Clock, History, MapPin, Share2, ShieldCheck } from 'lucide-react';
 import { supabaseService } from '../../core/services/supabaseService';
+import { marketService } from '../../core/services/marketService';
+import SEO from '../../components/core/SEO';
+import Avatar from '../../components/ui/Avatar';
 import { MOCK_FEED, MOCK_MARKET_ITEMS } from '../../data';
 import { logger } from '../../utils/logger';
+import { normalizeContentItem } from '../../core/services/supabaseService';
 
 // Internal status loader for this page
 const StatusLoader = ({
@@ -28,43 +33,129 @@ const formatContentToHtml = content => {
   }
   return content;
 };
+
+const resolveImage = (item, fallback = '/system/master/town_placeholder.png') => {
+  const image = item?.image_url ?? item?.image ?? item?.cover_image ?? item?.avatar_url;
+  if (Array.isArray(image)) return image[0] || fallback;
+  if (typeof image === 'string' && image.trim()) return image;
+  return fallback;
+};
+
+const buildResourceRecord = (rawItem, kind = 'post', isLegacy = false) => {
+  const normalized = normalizeContentItem(rawItem, kind);
+  const baseItem = normalized || rawItem;
+
+  return {
+    ...baseItem,
+    type: kind,
+    is_legacy: isLegacy,
+    display_title:
+      rawItem?.title ||
+      rawItem?.name ||
+      (kind === 'mercat' ? 'Producte' : 'Publicació'),
+    display_content:
+      rawItem?.content ||
+      rawItem?.description ||
+      rawItem?.subtitle ||
+      '',
+    display_author:
+      baseItem?.author ||
+      baseItem?.seller ||
+      rawItem?.author_name ||
+      rawItem?.author ||
+      rawItem?.seller ||
+      'Foraster',
+    source_domain: kind === 'mercat' ? 'Mercat' : (rawItem?.author?.includes('Rentonar') ? 'El Rentonar' : 'Comunitat'),
+    cover_image: resolveImage(baseItem, '/system/master/town_placeholder.png')
+  };
+};
+
+const findLocalFallback = (resourceId) => {
+  const id = String(resourceId || '');
+  const fromFeed = MOCK_FEED.find(p =>
+    String(p.id) === id ||
+    String(p.uuid) === id ||
+    p.slug === id ||
+    `post-${p.slug}` === id ||
+    String(p.id) === `post-${id}`
+  );
+  if (fromFeed) return buildResourceRecord(fromFeed, 'post', true);
+
+  const fromMarket = MOCK_MARKET_ITEMS.find(i =>
+    String(i.id) === id ||
+    String(i.uuid) === id ||
+    i.slug === id
+  );
+  if (fromMarket) return buildResourceRecord(fromMarket, 'mercat', true);
+
+  return null;
+};
 const ResourceDetail = () => {
   const {
     id
   } = useParams();
+  const location = useLocation();
   const navigate = useNavigate();
   const [resource, setResource] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  const handleShare = async () => {
+    const shareData = {
+      title: resource?.display_title || 'Sóc de Poble',
+      text: resource?.display_content || '',
+      url: window.location.href
+    };
+
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(window.location.href);
+      }
+    } catch (error) {
+      logger.warn?.('[ResourceDetail] Share cancelled or failed:', error);
+    }
+  };
+
   useEffect(() => {
     const fetchResource = async () => {
       setLoading(true);
       try {
-        // 1. Check Mock Data first (Legacy/Lore)
-        let found = MOCK_FEED.find(p => p.id?.toString() === id) || MOCK_MARKET_ITEMS.find(i => i.id?.toString() === id);
-        if (found) {
+        const preloadedItem = location.state?.preloadedItem;
+        if (preloadedItem) {
+          const kind = preloadedItem.type === 'mercat' || preloadedItem.type === 'market' || preloadedItem.type === 'product' ? 'mercat' : 'post';
+          setResource(buildResourceRecord(preloadedItem, kind, true));
+          return;
+        }
+
+        const localFound = findLocalFallback(id);
+        if (localFound) {
+          setResource(localFound);
+          return;
+        }
+
+        // 2. Check Supabase (Posts or Items)
+        const postResponse = await supabaseService.getPostById(id);
+        if (postResponse) {
           setResource({
-            ...found,
-            is_legacy: true,
-            display_title: found.title || found.content?.split('\n')[0].replace(/[#*]/g, '') || "Sense títol",
-            display_content: found.content || found.description,
-            display_author: found.author || found.seller || 'Llegat Master',
-            source_domain: found.author?.includes('Rentonar') ? 'El Rentonar' : 'Sóc de Poble',
-            cover_image: Array.isArray(found.image_url) ? found.image_url[0] : found.image_url || found.image || '/system/master/brand_cinematic_1.png'
+            ...buildResourceRecord(postResponse, 'post'),
+            display_title: postResponse.title || postResponse.content?.split('\n')[0].substring(0, 50).replace(/[#*]/g, '') || 'Publicació'
           });
-        } else {
-          // 2. Check Supabase (Posts or Items)
-          const postResponse = await supabaseService.getPostById(id);
-          if (postResponse) {
-            setResource({
-              ...postResponse,
-              type: 'post',
-              display_title: postResponse.content?.split('\n')[0].substring(0, 50).replace(/[#*]/g, '') || "Publicació",
-              display_content: postResponse.content,
-              display_author: postResponse.profiles?.username || postResponse.author_name || 'Foraster',
-              source_domain: 'Comunitat',
-              cover_image: Array.isArray(postResponse.image_url) ? postResponse.image_url[0] : postResponse.image_url || '/system/master/town_placeholder.png'
-            });
-          }
+          return;
+        }
+
+        const marketResponse = await marketService.getMarketItemById(id);
+        if (marketResponse) {
+          setResource({
+            ...buildResourceRecord(marketResponse, 'mercat'),
+            display_title: marketResponse.title || marketResponse.name || 'Producte'
+          });
+          return;
+        }
+
+        const finalLocalFallback = findLocalFallback(id);
+        if (finalLocalFallback) {
+          setResource(finalLocalFallback);
         }
       } catch (error) {
         logger.error('[ResourceDetail] Error fetching resource:', error);
@@ -73,7 +164,7 @@ const ResourceDetail = () => {
       }
     };
     fetchResource();
-  }, [id]);
+  }, [id, location.state]);
   if (loading) return <StatusLoader message="Obrint Portes de l'Arxiu..." />;
   if (!resource) return <div className="min-w-full min-h-[100dvh] bg-black flex flex-col items-center justify-center p-6 text-center">
             <ShieldCheck size={48} className="text-red-500 mb-4 opacity-50" />
@@ -109,7 +200,15 @@ const ResourceDetail = () => {
                         <button className="flex items-center justify-center w-12 h-12 rounded-full bg-black/30 backdrop-blur-md border border-white/10 hover:bg-white/10 transition-colors">
                             <Bookmark size={20} />
                         </button>
-                        <ShareHub title={resource.display_title} text={resource.display_content} url={window.location.href} />
+                        <button
+                          type="button"
+                          onClick={handleShare}
+                          className="flex items-center justify-center w-12 h-12 rounded-full bg-black/30 backdrop-blur-md border border-white/10 hover:bg-white/10 transition-colors"
+                          aria-label="Compartir"
+                          title="Compartir"
+                        >
+                            <Share2 size={20} />
+                        </button>
             
                     </div>
                 </div>

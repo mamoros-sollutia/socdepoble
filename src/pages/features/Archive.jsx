@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useTheme } from '../../app/context/ThemeContext';
 import { logger } from '../../utils/logger';
 import { MOCK_FEED, MOCK_MARKET_ITEMS } from '../../data';
@@ -13,6 +13,7 @@ import UniversalCard from '../../components/ui/universal-card';
 import ConnectButton from '../../components/ui/ConnectButton';
 const ArxiuOr = () => {
   const navigate = useNavigate();
+  const { collection } = useParams();
   const {
     theme
   } = useTheme();
@@ -126,6 +127,16 @@ const ArxiuOr = () => {
     };
     loadObjects();
   }, []);
+
+  useEffect(() => {
+    const validCollections = new Set(collections.map(col => col.id));
+    if (collection && validCollections.has(collection)) {
+      setActiveCollection(collection);
+    } else if (!collection) {
+      setActiveCollection('tots');
+    }
+  }, [collection]);
+
   const filteredObjects = useMemo(() => {
     return objects.filter(obj => {
       const matchesCollection = activeCollection === 'tots' || obj.collection === activeCollection;
@@ -226,7 +237,7 @@ const ArxiuOr = () => {
                         <UniversalGridWrapper viewMode={viewMode}>
                             <UniversalGridRow viewMode={viewMode} columnCount={columnCount} className="pt-6">
                                  {filteredObjects.length > 0 ? filteredObjects.map(obj => <div key={obj.id} className="flex-isolated w-full h-full min-w-0 min-h-0">
-                                         <UniversalCard item={obj} viewMode={viewMode} variant={obj.collection === 'mercat' ? 'mercat' : 'post'} title={obj.title} subtitle={obj.author} image={obj.image} excerpt={viewMode === 'list' ? obj.description : undefined} onNavigate={() => navigate(`/arxiu/${obj.id}`)} />
+                                         <UniversalCard item={obj} viewMode={viewMode} variant={obj.collection === 'mercat' ? 'mercat' : 'post'} title={obj.title} subtitle={obj.author} image={obj.image} excerpt={viewMode === 'list' ? obj.description : undefined} onNavigate={() => navigate(`/arxiu/${obj.id}`, { state: { preloadedItem: obj } })} />
                                      </div>) : <div className="col-span-full h-96 flex flex-col items-center justify-center text-gray-700 bg-gray-900/20 border-2 border-dashed border-gray-900">
                                  <Box size={48} strokeWidth={1} className="mb-4 opacity-20" />
                                  <p className="text-xs font-black uppercase tracking-widest opacity-40">No hi ha solatge en aquesta col·lecció</p>

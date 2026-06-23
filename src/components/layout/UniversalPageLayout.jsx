@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, BookText } from 'lucide-react';
 import ActionBar from '../ui/ActionBar';
@@ -18,6 +18,7 @@ export default function UniversalPageLayout({
   children
 }) {
   const navigate = useNavigate();
+  const [coverFailed, setCoverFailed] = useState(false);
 
   const handleBack = () => {
     if (window.history.state?.idx > 0) {
@@ -67,9 +68,9 @@ export default function UniversalPageLayout({
 
         <main className="flex-1 flex flex-col w-full z-10 relative">
           {/* 2. HERO TARONJA O IMATGE DE PORTADA */}
-          {coverImage ? (
+          {coverImage && !coverFailed ? (
             <section className="w-full h-48 sm:h-64 md:h-80 relative overflow-hidden bg-black shrink-0">
-              <img src={coverImage} alt="" className="w-full h-full object-cover" />
+              <img src={coverImage} alt="" className="w-full h-full object-cover" onError={() => setCoverFailed(true)} />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-6 text-white">
                 {title ? <h1 className="text-3xl md:text-4xl font-black mb-1 leading-tight">{title}</h1> : null}
                 {subtitle ? <p className="text-lg opacity-90">{subtitle}</p> : null}

@@ -1,60 +1,95 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useQuery } from '@powersync/react';
-import { MOCK_FEED } from '../data';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { supabaseService } from '../core/services/supabaseService';
+
+const PAGE_SIZE = 24;
+
+const dedupePosts = (items) => {
+  const seen = new Set();
+  return (Array.isArray(items) ? items : []).filter((post) => {
+    const id = post?.uuid || post?.id;
+    if (!id) return true;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+};
+
 export const useFeedData = ({
   activeTown,
-  customPosts
+  customPosts,
+  isPlayground = false,
+  selectedRole = 'tot'
 }) => {
-  // If customPosts are provided (like from Profile or Town specific views), prioritize them.
   const [postsState, setPostsState] = useState(customPosts || []);
+  const [loading, setLoading] = useState(!customPosts);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState(null);
+  const [hasMore, setHasMore] = useState(false);
+  const pageRef = useRef(0);
 
-  // Reactive Query via PowerSync (Offline First)
-  // LWW and CRDT automatic sync managed by PowerSync internal workers.
-  const query = activeTown && activeTown !== 'global' ? 'SELECT * FROM posts WHERE town_uuid = ? ORDER BY created_at DESC' : 'SELECT * FROM posts ORDER BY created_at DESC';
-  const params = activeTown && activeTown !== 'global' ? [activeTown] : [];
+  const fetchPosts = useCallback(async (append = false) => {
+    if (customPosts) {
+      setPostsState(customPosts);
+      setLoading(false);
+      setLoadingMore(false);
+      setHasMore(false);
+      return;
+    }
 
-  // PowerSync reacts to local and remote changes via WebWorkers automatically.
-  const {
-    data: psPosts,
-    isLoading
-  } = useQuery(query, params);
+    const nextPage = append ? pageRef.current + 1 : 0;
+    pageRef.current = nextPage;
+
+    if (append) setLoadingMore(true);
+    else setLoading(true);
+
+    try {
+      const response = await supabaseService.getPosts(
+        selectedRole || 'tot',
+        activeTown || null,
+        nextPage,
+        PAGE_SIZE,
+        isPlayground
+      );
+
+      const fetchedPosts = Array.isArray(response) ? response : (response?.data || []);
+      if (append) {
+        setPostsState(prev => dedupePosts([...(prev || []), ...fetchedPosts]));
+      } else {
+        setPostsState(dedupePosts(fetchedPosts));
+      }
+      setHasMore(fetchedPosts.length === PAGE_SIZE);
+      setError(null);
+    } catch (err) {
+      setError(err?.message || String(err));
+      if (!append) setPostsState([]);
+      setHasMore(false);
+    } finally {
+      setLoading(false);
+      setLoadingMore(false);
+    }
+  }, [activeTown, customPosts, isPlayground, selectedRole]);
+
   useEffect(() => {
     if (customPosts) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setPostsState(customPosts);
-    } else {
-      // Mix the MOCK_FEED (Lore) with the dynamic DB posts so the wall is never empty
-      const dbPosts = psPosts || [];
-      const mixedPosts = [...MOCK_FEED, ...dbPosts];
-
-      // Remove duplicates by ID (just in case) using O(N) Set
-      const seen = new Set();
-      const uniquePosts = mixedPosts.filter(current => {
-        const id = current.uuid || current.id;
-        if (!id) return true;
-        if (seen.has(id)) return false;
-        seen.add(id);
-        return true;
-      });
-      setPostsState(uniquePosts);
+      setLoading(false);
+      setHasMore(false);
+      return;
     }
-  }, [psPosts, customPosts]);
-  const fetchPosts = useCallback(async () => {
-    // Fetch logic is moot with PowerSync reactive queries but kept for interface compatibility
-    // if there are manual reload triggers.
-    // logger.info('Manual fetch request ignored. PowerSync streams changes automatically.');
-  }, []);
+
+    pageRef.current = 0;
+    fetchPosts(false);
+  }, [activeTown, customPosts, fetchPosts]);
+
   return {
     posts: postsState,
     setPosts: setPostsState,
     userConnections: [],
-    // Simplify connections / bategats to rely on relations directly in the future
-    loading: isLoading && !customPosts,
-    error: null,
-    page: 0,
-    hasMore: false,
-    // Infinite list managed by TanStack virtualizer rather than chunked API paginations
-    loadingMore: false,
+    loading,
+    error,
+    page: pageRef.current,
+    hasMore,
+    loadingMore,
     fetchPosts
   };
 };

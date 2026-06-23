@@ -241,14 +241,14 @@ const Towns = () => {
                             excerpt={enrichedTown.description || "Explora la saviesa i el batec d'aquest poble."}
                             className={`town-card animate-in w-full bg-white ${isUserTown ? "ring-2 ring-orange-500 shadow-sm" : ""}`}
                             image={enrichedTown.image_url}
-                            mode="pobles"
+                            variant="pobles"
                             isBating={isBating}
                             viewMode={viewMode}
                             onNavigate={() => {
                                 const cleanTownName = enrichedTown.name.replace("La Torre de les Maçanes", "La Torre");
                                 const sluggify = (text) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, '-').replace(/[^\w-]/g, '');
                                 const townHandle = sluggify(cleanTownName);
-                                navigate(`/pobles/${townHandle}`);
+                                navigate(`/pobles/${townHandle}`, { state: { preloadedItem: enrichedTown } });
                             }}
                           >
                             {enrichedTown.wiki_url && (

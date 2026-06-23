@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { Globe, Sprout, Home, Landmark, Bot, ArrowLeft, Search, Sparkles, Maximize2, ChevronRight, X } from 'lucide-react';
 import { useNavigation } from '../../app/context/NavigationContext';
@@ -14,6 +14,11 @@ const OficiDocumentacio = () => {
   const [searchTerm, setSearchTerm] = useState("");
 
   const [lightboxImage, setLightboxImage] = useState(null);
+
+  useEffect(() => {
+    const incoming = (tramitParam || id || '').toString().replace(/[-_]/g, ' ').trim();
+    if (incoming) setSearchTerm(incoming);
+  }, [id, tramitParam]);
   
   const documentCategories = [{
     id: "associacions",

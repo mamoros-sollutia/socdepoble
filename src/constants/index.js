@@ -53,5 +53,5 @@ export const AUTH_EVENTS = {
   USER_UPDATED: "USER_UPDATED",
   INITIAL_SESSION: "INITIAL_SESSION"
 };
-export const ENABLE_MOCKS = import.meta.env.VITE_ENABLE_MOCKS === "true" || import.meta.env.MODE === "development";
+export const ENABLE_MOCKS = import.meta.env.VITE_ENABLE_MOCKS === "true";
 export { AGENTS } from '../app/config/agentsMap';

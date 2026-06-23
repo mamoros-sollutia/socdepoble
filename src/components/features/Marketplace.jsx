@@ -12,7 +12,6 @@ import { hapticService } from '../../core/services/hapticService';
 import { IAIA_ID } from '../../constants';
 import { isSdPOficial, isLegacyMock } from '../../utils/identityUtils';
 
-import { MOCK_MARKET_ITEMS } from '../../data';
 import './Marketplace.css';
 import { marketService } from '../../core/services/marketService';
 import { useViewMode } from '../../hooks/useViewMode';
@@ -38,6 +37,7 @@ const MarketCard = React.memo(({ item, viewMode, handleHeaderClick, handleRecipe
                 title={item.title}
                 excerpt={item.description}
                 image={imageSources}
+                type="market_item"
                 mode="mur"
                 viewMode={viewMode}
                 variant="mercat"
@@ -75,29 +75,21 @@ const Market = ({ searchTerm = '' }) => {
         else setLoading(true);
 
         try {
-            const { data } = await marketService.getMarketItems({
-                page: currentPage,
-                limit: PAGE_SIZE,
-                categorySlug: 'tot', // Default to all as tab is removed
-                isIAIAFiltering
-            });
+            const { data } = await marketService.getMarketItems(
+                'tot',
+                null,
+                currentPage,
+                PAGE_SIZE,
+                false
+            );
 
             // [MASTER] Robust handling of { data, count } response
             const fetchedItems = data || [];
             
-            // Mix local mock items on the first page
-            let combinedItems = fetchedItems;
-            if (currentPage === 0) {
-                // Remove duplicates by ID if they happen to overlap
-                const fetchedIds = new Set(fetchedItems.map(i => i.id));
-                const uniqueMocks = MOCK_MARKET_ITEMS.filter(m => !fetchedIds.has(m.id));
-                combinedItems = [...uniqueMocks, ...fetchedItems];
-            }
-
             if (append) {
-                setItems(prev => [...(Array.isArray(prev) ? prev : []), ...combinedItems]);
+                setItems(prev => [...(Array.isArray(prev) ? prev : []), ...fetchedItems]);
             } else {
-                setItems(combinedItems);
+                setItems(fetchedItems);
             }
 
             setHasMore(fetchedItems.length === PAGE_SIZE);
@@ -196,6 +188,12 @@ const Market = ({ searchTerm = '' }) => {
             item.description?.toLowerCase().includes(combinedSearch) ||
             item.seller?.toLowerCase().includes(combinedSearch)
         ) : baseItems;
+
+        // Si no hi ha cerca i els filtres han buidat la vista, mostrem les dades crues
+        // abans que deixar el mercat completament buit.
+        if (!combinedSearch && result.length === 0 && items.length > 0) {
+            result = items;
+        }
 
         // 4. [MASTER] Priority Sort (Pinned items first)
         const safeResult = Array.isArray(result) ? result : [];
